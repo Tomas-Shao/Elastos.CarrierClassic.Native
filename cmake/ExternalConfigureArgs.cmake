@@ -38,8 +38,12 @@ if(${CMAKE_CROSSCOMPILING})
             ERROR_QUIET
             OUTPUT_STRIP_TRAILING_WHITESPACE)
 
-        # Cross compilation toolchains
-        set(XDK_HOST ${_XDK_HOST})
+        # On Apple Silicon hosts `gcc -dumpmachine` yields arm64-apple-darwinXX,
+        # which old autotools config.sub (libsodium 1.0.18, curl 7.64.0) does
+        # not recognise. Normalise to aarch64 — config.sub has known aarch64
+        # since 2013. --host only flips autotools into cross-compile mode; the
+        # real arch comes from -arch in CFLAGS below.
+        string(REPLACE "arm64-" "aarch64-" XDK_HOST "${_XDK_HOST}")
         set(XDK_SYSROOT ${CMAKE_OSX_SYSROOT})
         set(XDK_CC  ${CMAKE_C_COMPILER})
         set(XDK_CXX ${CMAKE_CXX_COMPILER})

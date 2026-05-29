@@ -20,6 +20,9 @@ ExternalProject_Add(
         -DCMAKE_BUILD_TYPE=Release
         -DFLATCC_INSTALL=ON
         -DFLATCC_TEST=OFF
+        # Modern clang (Xcode 26) errors on flatcc 0.6.0's empty-paren
+        # prototypes under -Werror -Wstrict-prototypes. Disable -Werror.
+        -DFLATCC_ALLOW_WERROR=OFF
 )
 
 if(ANDROID)

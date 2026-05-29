@@ -15,7 +15,12 @@ ExternalProject_Add(
     DOWNLOAD_NO_PROGRESS 1
     LOG_DOWNLOAD FALSE
 
+    # zlib 1.2.8 has a long-standing bug where TARGET_OS_MAC (which Apple
+    # sets to 1 on ALL Apple platforms including iOS simulator) triggers a
+    # `#define fdopen(fd,mode) NULL` branch in zutil.h that then collides
+    # with the iOS SDK's real fdopen declaration. Neutralise that line.
     PATCH_COMMAND ${PATCH_EXE} -s -p1 < ${CMAKE_CURRENT_LIST_DIR}/zlib.patch
+        COMMAND perl -pi -e "s|^#\\s*define fdopen\\(fd,mode\\) NULL.*|/* zlib<1.2.12 fdopen=NULL on Apple platforms patched out */|" <SOURCE_DIR>/zutil.h
 
     CMAKE_ARGS -DCMAKE_INSTALL_PREFIX=${CARRIER_INT_DIST_DIR}
         ${CMAKE_ARGS_INIT}

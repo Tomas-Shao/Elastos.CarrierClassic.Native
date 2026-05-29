@@ -37,7 +37,9 @@ ExternalProject_Add(
     libconfig
 
     PREFIX ${CARRIER_DEPS_BUILD_PREFIX}
-    URL "https://hyperrealm.github.io/libconfig/dist/libconfig-1.7.2.tar.gz"
+    # Original https://hyperrealm.github.io/libconfig/dist/libconfig-1.7.2.tar.gz
+    # is 404 in 2026; mirrored via the Wayback Machine. SHA below unchanged.
+    URL "https://web.archive.org/web/2022if_/https://hyperrealm.github.io/libconfig/dist/libconfig-1.7.2.tar.gz"
     URL_HASH SHA256=7c3c7a9c73ff3302084386e96f903eb62ce06953bb1666235fac74363a16fad9
     DOWNLOAD_NAME "libconfig-1.7.2.tar.gz"
     DOWNLOAD_DIR ${CARRIER_DEPS_TARBALL_DIR}

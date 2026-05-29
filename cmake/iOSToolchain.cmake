@@ -6,7 +6,7 @@
 # Targeting system
 set(CMAKE_SYSTEM_NAME Darwin)
 set(CMAKE_C_COMPILER_ID Clang)
-set(IOS_DEPLOYMENT_TARGET "9.0")
+set(IOS_DEPLOYMENT_TARGET "13.0")
 set(IOS TRUE)
 
 set(CMAKE_MODULE_PATH ${CMAKE_CURRENT_LIST_DIR})
@@ -18,10 +18,14 @@ if(${IOS_PLATFORM} STREQUAL "NOTFOUND")
     message(FATAL_ERROR "Variable IOS_PLATFORM not set")
 endif()
 
-if(${IOS_PLATFORM} STREQUAL "iphoneos")
-    set(IOS_ARCH "arm64")
-else()
-    set(IOS_ARCH "x86_64")
+# Allow IOS_ARCH to be overridden on the command line (-DIOS_ARCH=arm64) so
+# iphonesimulator can target arm64 (Apple Silicon sim) as well as x86_64.
+if(NOT DEFINED IOS_ARCH OR "${IOS_ARCH}" STREQUAL "")
+    if(${IOS_PLATFORM} STREQUAL "iphoneos")
+        set(IOS_ARCH "arm64")
+    else()
+        set(IOS_ARCH "x86_64")
+    endif()
 endif()
 
 # Update CMAKE_TOOLCHAIN_FILE to absolute path
@@ -54,15 +58,18 @@ execute_process(
 set(CMAKE_SYSTEM_VERSION ${IOS_SDK_VERSION})
 
 # CMAKE_<lang>_FLAGS
-set(IOS_BITCODE_FLAG "-fembed-bitcode")
+# Bitcode was deprecated and removed in Xcode 14+; -fembed-bitcode now errors.
+set(IOS_BITCODE_FLAG "")
 
-if(${IOS_ARCH} STREQUAL "arm64")
-    set(IOS_DEPLOYMENT_TARGET_FLAG "-miphoneos-version-min=")
-    set(IOS_ARCH_FLAGS "-arch arm64 -D__arm64__")
-elseif(${IOS_ARCH} STREQUAL "x86_64")
+# The simulator-vs-device distinction is the platform, not the arch (arm64 is
+# valid on both). Pick the deployment-target flag from IOS_PLATFORM so an
+# arm64 simulator slice is tagged PLATFORM_IOSSIMULATOR, not PLATFORM_IOS.
+if(${IOS_PLATFORM} STREQUAL "iphonesimulator")
     set(IOS_DEPLOYMENT_TARGET_FLAG "-mios-simulator-version-min=")
-    set(IOS_ARCH_FLAGS "-arch x86_64 -D__x86_64__")
+else()
+    set(IOS_DEPLOYMENT_TARGET_FLAG "-miphoneos-version-min=")
 endif()
+set(IOS_ARCH_FLAGS "-arch ${IOS_ARCH} -D__${IOS_ARCH}__")
 
 string(CONCAT _CMAKE_C_FLAGS
     "${CAKE_C_FLAGS_INIT}"
@@ -70,6 +77,9 @@ string(CONCAT _CMAKE_C_FLAGS
     "${IOS_ARCH_FLAGS} "
     "${IOS_BITCODE_FLAG} "
     "-fobjc-abi-version=2 "
+    # This 2021 C codebase trips many warnings on modern clang (Xcode 26);
+    # keep them non-fatal so -Werror in individual deps doesn't break us.
+    "-Wno-error "
     "-isysroot ${CMAKE_OSX_SYSROOT}")
 
 set(CMAKE_C_FLAGS ${_CMAKE_C_FLAGS})
